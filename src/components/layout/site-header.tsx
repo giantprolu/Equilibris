@@ -65,7 +65,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden md:block">
-          <Link href="/contact" className={buttonClasses("primary", "md")}>
+          <Link href="/rendez-vous" className={buttonClasses("primary", "md")}>
             Prendre rendez-vous
           </Link>
         </div>
@@ -111,7 +111,7 @@ export function SiteHeader() {
               })}
             </ul>
             <Link
-              href="/contact"
+              href="/rendez-vous"
               className={buttonClasses("primary", "lg", "mt-4 w-full")}
             >
               Prendre rendez-vous

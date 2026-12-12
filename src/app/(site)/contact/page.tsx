@@ -75,10 +75,13 @@ export default function ContactPage() {
                 <h2 className="text-2xl text-primary-900">Besoin d&apos;un rendez-vous rapide ?</h2>
               </div>
               <p className="mt-4 text-secondary-800">
-                Appelez directement pour convenir d&apos;un créneau. La réservation
-                en ligne arrive bientôt.
+                Choisissez directement un créneau en ligne, ou appelez pour en
+                convenir ensemble.
               </p>
-              <ButtonLink href={site.phone.href} className="mt-6 w-full">
+              <ButtonLink href="/rendez-vous" className="mt-6 w-full">
+                Réserver en ligne
+              </ButtonLink>
+              <ButtonLink href={site.phone.href} variant="secondary" className="mt-3 w-full">
                 Appeler le {site.phone.display}
               </ButtonLink>
             </Card>

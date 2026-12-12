@@ -14,7 +14,7 @@ export function ContactBand() {
           accompagner, avec une approche qui combine psychologie et droit.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="/contact" variant="rose" size="lg">
+          <ButtonLink href="/rendez-vous" variant="rose" size="lg">
             Prendre rendez-vous
           </ButtonLink>
           <ButtonLink href={site.phone.href} variant="ghostLight" size="lg">
