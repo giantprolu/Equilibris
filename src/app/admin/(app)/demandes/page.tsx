@@ -75,7 +75,6 @@ export default async function InboxPage() {
                     <p className="font-bold">{a.name} <span className="font-normal text-ink-muted">· {a.email}</span></p>
                     <p className="text-sm text-ink-muted">
                       {dateTime(a.starts_at)} · {getType(a.type_key)?.label ?? a.type_key} · {MODE_LABELS[a.mode]}
-                      {a.status === "cancelled" && " · annulé"}
                     </p>
                   </div>
                   <ButtonForm action={clientFromSource} fields={{ source: "rdv", id: a.id }} label="Créer la fiche client" variant="primary" />
