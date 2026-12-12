@@ -24,6 +24,7 @@ export const mainNav = [
   { label: "Qui suis-je ?", href: "/qui-suis-je" },
   { label: "Services", href: "/services" },
   { label: "Méthode", href: "/methode" },
+  { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
 ] as const;
 

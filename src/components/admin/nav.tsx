@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, FileText, Inbox, LayoutDashboard, Settings, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, FileText, Newspaper, Inbox, LayoutDashboard, Settings, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const items = [
@@ -11,6 +11,7 @@ const items = [
   { href: "/admin/rendez-vous", label: "Rendez-vous", icon: CalendarDays },
   { href: "/admin/clients", label: "Clients", icon: Users },
   { href: "/admin/facturation", label: "Devis et factures", icon: FileText },
+  { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/reglages", label: "Réglages", icon: Settings },
   { href: "/admin/securite", label: "Sécurité", icon: ShieldCheck },
 ];

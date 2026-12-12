@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Lato } from "next/font/google";
 import { site } from "@/content/site";
+import { siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const garamond = EB_Garamond({
@@ -17,6 +18,7 @@ const lato = Lato({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: `${site.name} · ${site.tagline}`,
     template: `%s · ${site.name}`,
