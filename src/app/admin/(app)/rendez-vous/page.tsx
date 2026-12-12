@@ -56,7 +56,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/adm
                     {a.client_id ? (
                       <Link href={`/admin/clients/${a.client_id}`} className="font-bold text-primary-800 hover:underline">{a.name}</Link>
                     ) : (
-                      <span>{a.name} <Badge tone="rose">sans fiche</Badge></span>
+                      <span>{a.name} {a.status === "confirmed" && <Badge tone="rose">sans fiche</Badge>}</span>
                     )}{" "}
                     <span className="text-sm text-ink-muted">{a.email}{a.phone ? ` · ${a.phone}` : ""}</span>
                   </p>

@@ -200,7 +200,7 @@ export async function inbox() {
   const sql = db();
   const [requests, appointments] = await Promise.all([
     rows<ContactRequestRow>(sql`SELECT * FROM contact_requests WHERE status = 'nouveau' OR client_id IS NULL ORDER BY created_at DESC LIMIT 100`),
-    rows<AppointmentListRow>(sql`SELECT * FROM appointments WHERE client_id IS NULL ORDER BY starts_at DESC LIMIT 100`),
+    rows<AppointmentListRow>(sql`SELECT * FROM appointments WHERE client_id IS NULL AND status = 'confirmed' ORDER BY starts_at DESC LIMIT 100`),
   ]);
   return { requests, appointments };
 }
