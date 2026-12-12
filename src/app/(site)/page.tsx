@@ -62,7 +62,7 @@ export default function HomePage() {
               accompagner les organisations et leurs talents.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/contact" size="lg">
+              <ButtonLink href="/rendez-vous" size="lg">
                 Prendre rendez-vous
               </ButtonLink>
               <ButtonLink href="/services" variant="secondary" size="lg">
