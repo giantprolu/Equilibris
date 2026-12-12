@@ -54,3 +54,12 @@ describe("fetchFeedBusy", () => {
     );
   });
 });
+
+describe("nom du calendrier RDV", () => {
+  it("tolère espaces, majuscules, accents et tirets", async () => {
+    const { sameName } = await import("./icloud");
+    expect(sameName("Equilibris – RDV", "Equilibris RDV")).toBe(true);
+    expect(sameName("  équilibris rdv ", "Equilibris RDV")).toBe(true);
+    expect(sameName("Equilibris", "Equilibris RDV")).toBe(false);
+  });
+});

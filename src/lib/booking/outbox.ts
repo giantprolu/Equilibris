@@ -2,6 +2,7 @@ import { bookingConfig, getType, MODE_LABELS } from "@/content/booking";
 import { site } from "@/content/site";
 import { buildEvent } from "@/lib/caldav/ics";
 import { deleteEvent, icloudConfigured, ICloudError, putEvent } from "@/lib/caldav/icloud";
+import { renderEmail } from "@/lib/email-template";
 import { ownerEmail, sendMail, smtpConfigured } from "@/lib/mail";
 import { cancelToken, db, siteUrl, type AppointmentRow } from "./db";
 
@@ -70,8 +71,8 @@ function eventFor(a: AppointmentRow, audience: "icloud" | "client") {
   });
 }
 
-function signature(): string {
-  return ["", "—", `${site.founder}`, `${site.name}`, `${site.phone.display}`].join("\n");
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 async function handle(kind: string, a: AppointmentRow): Promise<void> {
@@ -103,19 +104,24 @@ async function handle(kind: string, a: AppointmentRow): Promise<void> {
         replyTo: site.email,
         subject: `Rendez-vous confirmé : ${when}`,
         ics,
-        text: [
-          `Bonjour ${a.name},`,
-          "",
-          `Votre rendez-vous « ${label} » est confirmé pour le ${when}.`,
-          "",
-          whereText(a),
-          "",
-          "Le fichier joint vous permet de l'ajouter à votre agenda.",
-          "",
-          `Besoin d'annuler ? Vous pouvez le faire en ligne jusqu'à ${bookingConfig.cancelCutoffHours} h avant : ${cancelUrl}`,
-          `Au-delà, merci de me prévenir par téléphone au ${site.phone.display}.`,
-          signature(),
-        ].join("\n"),
+        ...renderEmail({
+          preheader: `${label}, ${when}`,
+          title: "Votre rendez-vous est confirmé",
+          intro: [`Bonjour ${a.name},`, `Votre rendez-vous « ${label} » est bien enregistré. Au plaisir d'échanger avec vous.`],
+          details: [
+            ["Date", capitalize(when)],
+            ["Durée", type ? `${type.durationMin} min` : null],
+            ["Format", MODE_LABELS[a.mode]],
+            ["Lieu", a.mode === "visio" ? null : whereText(a)],
+          ],
+          button: a.mode === "visio" && a.video_url ? { label: "Rejoindre la visio", url: a.video_url } : undefined,
+          outro: [
+            "Le fichier joint vous permet d'ajouter ce rendez-vous à votre agenda.",
+            `Un empêchement ? Vous pouvez annuler en ligne jusqu'à ${bookingConfig.cancelCutoffHours} h avant le rendez-vous. Au-delà, merci de me prévenir par téléphone au ${site.phone.display}.`,
+          ],
+          link: { text: "Pour annuler :", label: "annuler mon rendez-vous", url: cancelUrl },
+          signature: true,
+        }),
       });
     case "email_client_reminder":
       return sendMail({
@@ -123,36 +129,42 @@ async function handle(kind: string, a: AppointmentRow): Promise<void> {
         replyTo: site.email,
         subject: `Rappel : rendez-vous demain, ${when}`,
         ics,
-        text: [
-          `Bonjour ${a.name},`,
-          "",
-          `Petit rappel de votre rendez-vous « ${label} » le ${when}.`,
-          "",
-          whereText(a),
-          "",
-          `Un empêchement ? Prévenez-moi au ${site.phone.display}.`,
-          signature(),
-        ].join("\n"),
+        ...renderEmail({
+          preheader: `Rappel : ${label}, ${when}`,
+          title: "À demain !",
+          intro: [`Bonjour ${a.name},`, `Petit rappel de votre rendez-vous « ${label} ».`],
+          details: [
+            ["Date", capitalize(when)],
+            ["Format", MODE_LABELS[a.mode]],
+            ["Lieu", a.mode === "visio" ? null : whereText(a)],
+          ],
+          button: a.mode === "visio" && a.video_url ? { label: "Rejoindre la visio", url: a.video_url } : undefined,
+          outro: [`Un empêchement ? Prévenez-moi au ${site.phone.display}.`],
+          signature: true,
+        }),
       });
-    case "email_client_cancelled":
+    case "email_client_cancelled": {
+      const byCabinet = a.cancelled_by === "cabinet";
       return sendMail({
         to: a.email,
         replyTo: site.email,
         subject: `Rendez-vous annulé : ${when}`,
         ics,
-        text: [
-          `Bonjour ${a.name},`,
-          "",
-          a.cancelled_by === "cabinet"
-            ? `Je suis au regret de devoir annuler notre rendez-vous « ${label} » du ${when}. Je vous prie de m'en excuser.`
-            : `Votre rendez-vous « ${label} » du ${when} est bien annulé.`,
-          "",
-          a.cancelled_by === "cabinet"
-            ? `Vous pouvez choisir un autre créneau ici : ${siteUrl()}/rendez-vous, ou me joindre au ${site.phone.display}.`
-            : `Vous pouvez reprendre rendez-vous à tout moment : ${siteUrl()}/rendez-vous`,
-          signature(),
-        ].join("\n"),
+        ...renderEmail({
+          preheader: `${label}, ${when}`,
+          title: "Rendez-vous annulé",
+          intro: [
+            `Bonjour ${a.name},`,
+            byCabinet
+              ? `Je suis au regret de devoir annuler notre rendez-vous « ${label} » du ${when}. Je vous prie de m'en excuser.`
+              : `Votre rendez-vous « ${label} » du ${when} est bien annulé.`,
+          ],
+          button: { label: byCabinet ? "Choisir un autre créneau" : "Reprendre rendez-vous", url: `${siteUrl()}/rendez-vous` },
+          outro: byCabinet ? [`Vous pouvez aussi me joindre au ${site.phone.display}.`] : [],
+          signature: true,
+        }),
       });
+    }
     case "email_owner_new":
     case "email_owner_cancelled": {
       const isNew = kind === "email_owner_new";
@@ -160,22 +172,24 @@ async function handle(kind: string, a: AppointmentRow): Promise<void> {
         to: ownerEmail(),
         replyTo: a.email,
         subject: `${isNew ? "Nouveau RDV" : "RDV annulé par le client"} : ${label}, ${when} – ${a.name}`,
-        text: [
-          isNew ? "Un rendez-vous vient d'être réservé sur le site." : "Le client a annulé ce rendez-vous depuis le lien de son email.",
-          "",
-          `Type : ${label}`,
-          `Date : ${when}`,
-          `Mode : ${MODE_LABELS[a.mode]}${a.video_url ? ` (${a.video_url})` : ""}`,
-          "",
-          `Nom : ${a.name}`,
-          `Email : ${a.email}`,
-          `Téléphone : ${a.phone ?? "non renseigné"}`,
-          "",
-          "Message :",
-          a.message || "(aucun)",
-          "",
-          "Répondez à cet email pour écrire directement au client.",
-        ].join("\n"),
+        ...renderEmail({
+          preheader: `${a.name}, ${when}`,
+          title: isNew ? "Nouveau rendez-vous" : "Rendez-vous annulé par le client",
+          intro: [isNew ? "Un rendez-vous vient d'être réservé sur le site." : "Le client a annulé ce rendez-vous depuis le lien de son email."],
+          details: [
+            ["Type", label],
+            ["Date", capitalize(when)],
+            ["Format", MODE_LABELS[a.mode]],
+            ["Visio", a.video_url],
+            ["Nom", a.name],
+            ["Email", a.email],
+            ["Téléphone", a.phone ?? "non renseigné"],
+          ],
+          quote: a.message ? { label: "Message", text: a.message } : undefined,
+          button: { label: "Voir dans le back-office", url: `${siteUrl()}/admin/rendez-vous` },
+          outro: ["Répondez à cet email pour écrire directement au client."],
+          footerNote: "Email interne envoyé par le site.",
+        }),
       });
     }
     default:

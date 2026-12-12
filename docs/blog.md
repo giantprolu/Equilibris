@@ -13,10 +13,12 @@ Objectif : attirer des visiteurs depuis Google et les amener vers `/rendez-vous`
 ## Rédaction
 
 - Titre, chapô (50 à 160 caractères : il sert de description Google), rubrique, texte, puis « Publier ».
-- Texte en Markdown simplifié, avec barre d'outils et onglet « Aperçu » : `##` intertitre, `###` sous-titre,
-  `**gras**`, `*italique*`, `[lien](/page)`, `- puce`, `1. étape`, `> citation`, `---`.
-- `[[rendez-vous]]` ou `[[contact]]` seul sur une ligne insère un encart d'appel à l'action. S'il n'y en a aucun,
-  un encart « Prendre rendez-vous » est ajouté en fin d'article.
+- Texte saisi dans un éditeur visuel façon traitement de texte (Tiptap, `components/admin/rich-editor.tsx`) :
+  intertitre, sous-titre, gras, italique, lien, listes, citation, séparateur, et boutons pour insérer les encarts
+  « Prendre rendez-vous » / « Me contacter ». Le copier-coller depuis Word garde la structure et retire le reste.
+- En base, le texte reste en Markdown simplifié (`##`, `**gras**`, `[lien](/page)`, `- puce`, `> citation`, `---`,
+  `[[rendez-vous]]`, `[[contact]]`) : conversion dans les deux sens par `src/lib/blog/editor-doc.ts` (testée).
+  S'il n'y a aucun encart, un encart « Prendre rendez-vous » est ajouté en fin d'article.
 - Publication programmée : une date future dans « Date de publication » ; l'article apparaît au plus tard une heure après minuit ce jour-là.
 - Publier exige un chapô d'au moins 50 caractères et un texte d'au moins 150 mots ; un brouillon peut rester incomplet.
 - Changer l'adresse d'un article publié crée une redirection permanente depuis l'ancienne.

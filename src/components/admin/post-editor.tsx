@@ -1,11 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Megaphone, Quote } from "lucide-react";
+import { useState } from "react";
 import { blogCategories } from "@/content/blog";
-import { parseMarkdown, readingMinutes, slugify } from "@/lib/blog/markdown";
+import { parseMarkdown, plainText, readingMinutes, slugify } from "@/lib/blog/markdown";
 import { cn } from "@/lib/cn";
 import { Prose } from "@/components/blog/prose";
+import dynamic from "next/dynamic";
+
+// L'éditeur visuel ne s'exécute que dans le navigateur (il génère des identifiants aléatoires au rendu).
+const RichEditor = dynamic(() => import("./rich-editor").then((m) => m.RichEditor), {
+  ssr: false,
+  loading: () => <div className="mt-2 min-h-[32rem] rounded-lg border border-secondary-300 bg-white" aria-busy="true" />,
+});
 import { Alert, PendingProvider, SubmitButton, useActionForm } from "./forms";
 import { savePost } from "@/app/admin/_actions/blog";
 
@@ -28,6 +34,11 @@ export type EditorPost = {
   scheduled: boolean;
 };
 
+function plainWords(md: string): number {
+  const t = plainText(md);
+  return t ? t.split(" ").length : 0;
+}
+
 function Counter({ value, min, max }: { value: number; min?: number; max: number }) {
   const bad = value > max || (min !== undefined && value > 0 && value < min);
   return (
@@ -36,18 +47,6 @@ function Counter({ value, min, max }: { value: number; min?: number; max: number
     </span>
   );
 }
-
-const tools: { label: string; icon: React.ComponentType<{ className?: string }>; apply: (sel: string) => { text: string; block?: boolean } }[] = [
-  { label: "Intertitre", icon: Heading2, apply: (s) => ({ text: `## ${s || "Intertitre"}`, block: true }) },
-  { label: "Sous-titre", icon: Heading3, apply: (s) => ({ text: `### ${s || "Sous-titre"}`, block: true }) },
-  { label: "Gras", icon: Bold, apply: (s) => ({ text: `**${s || "texte en gras"}**` }) },
-  { label: "Italique", icon: Italic, apply: (s) => ({ text: `*${s || "texte en italique"}*` }) },
-  { label: "Lien", icon: Link2, apply: (s) => ({ text: `[${s || "texte du lien"}](https://)` }) },
-  { label: "Liste à puces", icon: List, apply: (s) => ({ text: (s || "premier point\nsecond point").split("\n").map((l) => `- ${l}`).join("\n"), block: true }) },
-  { label: "Liste numérotée", icon: ListOrdered, apply: (s) => ({ text: (s || "première étape\ndeuxième étape").split("\n").map((l, i) => `${i + 1}. ${l}`).join("\n"), block: true }) },
-  { label: "Citation", icon: Quote, apply: (s) => ({ text: `> ${s || "Citation"}`, block: true }) },
-  { label: "Encart « Prendre rendez-vous »", icon: Megaphone, apply: () => ({ text: "[[rendez-vous]]", block: true }) },
-];
 
 export function PostEditor({ post, siteUrl }: { post?: EditorPost; siteUrl: string }) {
   const { state, pending, onSubmit } = useActionForm(savePost);
@@ -58,29 +57,10 @@ export function PostEditor({ post, siteUrl }: { post?: EditorPost; siteUrl: stri
   const [seoTitle, setSeoTitle] = useState(post?.seo_title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
   const [tab, setTab] = useState<"write" | "preview">("write");
-  const area = useRef<HTMLTextAreaElement>(null);
 
   const published = post?.status === "published";
   const effectiveSlug = slugify(slugTouched ? slug : title) || "adresse-de-l-article";
-  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
-
-  const insert = (apply: (typeof tools)[number]["apply"]) => {
-    const el = area.current;
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b } = el;
-    const { text, block } = apply(body.slice(a, b));
-    const before = body.slice(0, a);
-    const after = body.slice(b);
-    const pre = block && before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
-    const post_ = block && after && !after.startsWith("\n\n") ? (after.startsWith("\n") ? "\n" : "\n\n") : "";
-    const next = before + pre + text + post_ + after;
-    setBody(next);
-    requestAnimationFrame(() => {
-      el.focus();
-      const pos = before.length + pre.length + text.length;
-      el.setSelectionRange(pos, pos);
-    });
-  };
+  const words = plainWords(body);
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -147,41 +127,18 @@ export function PostEditor({ post, siteUrl }: { post?: EditorPost; siteUrl: stri
               </div>
 
               <div className={cn(tab !== "write" && "hidden")}>
-                <div role="toolbar" aria-label="Mise en forme" className="mt-2 flex flex-wrap gap-1 rounded-t-lg border border-b-0 border-secondary-300 bg-secondary-50 p-1.5">
-                  {tools.map(({ label, icon: Icon, apply }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      title={label}
-                      aria-label={label}
-                      onClick={() => insert(apply)}
-                      className="inline-flex size-9 items-center justify-center rounded-md text-secondary-700 hover:bg-white hover:text-primary-800"
-                    >
-                      <Icon className="size-4" />
-                    </button>
-                  ))}
-                </div>
-                <textarea
-                  ref={area}
-                  id="body"
-                  name="body"
-                  rows={24}
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  aria-labelledby="texte-label"
-                  aria-describedby="texte-aide"
-                  className={cn(inputClass, "rounded-t-none font-mono text-[0.9rem] leading-relaxed")}
-                />
+                <input type="hidden" name="body" value={body} />
+                <RichEditor initialMarkdown={post?.body ?? ""} onChange={setBody} labelledBy="texte-label" describedBy="texte-aide" />
                 <p id="texte-aide" className="mt-1 text-xs text-ink-muted">
-                  {words} mots · {readingMinutes(body)} min de lecture. Une ligne vide sépare les paragraphes.
+                  {words} mots · {readingMinutes(body)} min de lecture. Entrée crée un nouveau paragraphe, Maj+Entrée un simple retour à la ligne.
                   Un encart « Prendre rendez-vous » est ajouté en fin d&apos;article s&apos;il n&apos;y en a pas déjà un.
                 </p>
               </div>
 
               {tab === "preview" && (
                 <div className="mt-2 rounded-lg border border-line bg-canvas p-5 sm:p-8">
-                  <h1 className="text-4xl text-primary-900">{title || "Titre de l'article"}</h1>
-                  {excerpt && <p className="mt-4 text-xl text-secondary-800">{excerpt}</p>}
+                  <h1 className="text-4xl wrap-anywhere text-primary-900">{title || "Titre de l'article"}</h1>
+                  {excerpt && <p className="mt-4 text-xl wrap-anywhere text-secondary-800">{excerpt}</p>}
                   <div className="mt-8">
                     {body.trim() ? <Prose blocks={parseMarkdown(body)} /> : <p className="text-ink-muted">Le texte apparaîtra ici.</p>}
                   </div>

@@ -13,7 +13,9 @@ export type Mail = {
   to: string;
   subject: string;
   text: string;
-  replyTo?: string;
+  /** Version mise en page (voir renderEmail) ; le texte reste envoyé pour les messageries sans HTML. */
+  html?: string;
+  replyTo?: string | { name: string; address: string };
   ics?: { filename: string; content: string; method: "PUBLISH" | "CANCEL" };
 };
 
@@ -34,6 +36,7 @@ export async function sendMail(m: Mail): Promise<void> {
     replyTo: m.replyTo,
     subject: m.subject,
     text: m.text,
+    html: m.html,
     icalEvent: m.ics ? { filename: m.ics.filename, method: m.ics.method, content: m.ics.content } : undefined,
   });
 }

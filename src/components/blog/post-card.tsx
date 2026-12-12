@@ -22,7 +22,7 @@ export function PostCard({ post, featured = false, headingLevel = "h2" }: { post
   return (
     <article
       className={cn(
-        "group relative flex flex-col rounded-card border border-line/70 bg-surface p-6 shadow-card transition-colors duration-200 hover:border-primary-300 sm:p-8",
+        "group relative flex min-w-0 flex-col wrap-anywhere rounded-card border border-line/70 bg-surface p-6 shadow-card transition-colors duration-200 hover:border-primary-300 sm:p-8",
         featured && "lg:flex-row lg:items-end lg:gap-12 lg:p-10",
       )}
     >

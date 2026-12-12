@@ -1,5 +1,7 @@
 import { neon } from '@neondatabase/serverless';
-import nodemailer from 'nodemailer';
+import { siteUrl } from '@/lib/booking/db';
+import { renderEmail } from '@/lib/email-template';
+import { sendMail, smtpConfigured } from '@/lib/mail';
 import { CONSENT_VERSION, SUBJECTS, parseContact, type ContactInput } from '@/lib/contact';
 
 // Route Next.js (runtime Node). Région des fonctions fixée dans vercel.json (cdg1).
@@ -59,39 +61,31 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function notify(id: number, c: ContactInput): Promise<boolean> {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+  if (!smtpConfigured()) {
     console.warn('[contact] SMTP non configuré : demande', id, 'enregistrée sans notification');
     return false;
   }
   const to = process.env.CONTACT_NOTIFY_TO || 'contact@equilibris-consulting.com';
-  const port = Number(SMTP_PORT || 465);
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-
   const subjectLabel = c.subject ? SUBJECTS[c.subject] : 'Sans sujet';
-  await transporter.sendMail({
-    from: SMTP_FROM || SMTP_USER,
+  await sendMail({
     to,
     replyTo: { name: c.name, address: c.email },
     subject: `Nouvelle demande de contact : ${c.name} (${subjectLabel})`,
-    text: [
-      `Demande n°${id} reçue via le site.`,
-      '',
-      `Nom : ${c.name}`,
-      `Email : ${c.email}`,
-      `Téléphone : ${c.phone ?? 'non renseigné'}`,
-      `Sujet : ${subjectLabel}`,
-      '',
-      'Message :',
-      c.message,
-      '',
-      'Répondez directement à cet email pour écrire à la personne.',
-    ].join('\n'),
+    ...renderEmail({
+      preheader: `${c.name} : ${c.message.slice(0, 90)}`,
+      title: 'Nouvelle demande de contact',
+      intro: [`Demande n°${id} reçue via le formulaire du site.`],
+      details: [
+        ['Nom', c.name],
+        ['Email', c.email],
+        ['Téléphone', c.phone ?? 'non renseigné'],
+        ['Sujet', subjectLabel],
+      ],
+      quote: { label: 'Message', text: c.message },
+      button: { label: 'Ouvrir le back-office', url: `${siteUrl()}/admin/demandes` },
+      outro: ['Répondez directement à cet email pour écrire à la personne.'],
+      footerNote: 'Email interne envoyé par le site.',
+    }),
   });
   return true;
 }
