@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+ * Equilibris Consulting — design tokens
+ * Voir docs/design-system.md pour les règles d'usage et les contrastes vérifiés.
+ */
+
+@theme {
+  /* Primaire : vert sauge (échelle de la bêta, conservée). 400 = couleur de marque. */
+  --color-primary-50: #f4f6f4;
+  --color-primary-100: #e9ede8;
+  --color-primary-200: #d3dbd1;
+  --color-primary-300: #b3c0af;
+  --color-primary-400: #8e9f8a;
+  --color-primary-500: #849280;
+  --color-primary-600: #6b776a;
+  --color-primary-700: #576056;
+  --color-primary-800: #484e47;
+  --color-primary-900: #3d423c;
+  --color-primary-950: #212321;
+
+  /* Secondaire : gris-bleu (échelle de la bêta, conservée). Sert aux textes et neutres. */
+  --color-secondary-50: #f6f7f9;
+  --color-secondary-100: #ecedf2;
+  --color-secondary-200: #d5d8e2;
+  --color-secondary-300: #b3b9c9;
+  --color-secondary-400: #8c94ac;
+  --color-secondary-500: #707892;
+  --color-secondary-600: #5c6279;
+  --color-secondary-700: #4c5062;
+  --color-secondary-800: #424553;
+  --color-secondary-900: #383b47;
+  --color-secondary-950: #24252d;
+
+  /* Accent : rose doré du logo, échelle refaite (luminance décroissante). 300 = #eec1ac. */
+  --color-accent-50: #fcf5f1;
+  --color-accent-100: #f9e9e1;
+  --color-accent-200: #f4d7c9;
+  --color-accent-300: #eec1ac;
+  --color-accent-400: #e3a185;
+  --color-accent-500: #d48464;
+  --color-accent-600: #bb6a4b;
+  --color-accent-700: #9a553c;
+  --color-accent-800: #7c4634;
+  --color-accent-900: #653b2e;
+  --color-accent-950: #371d16;
+
+  /* Rôles sémantiques */
+  --color-canvas: #fbf9f6; /* fond de page, blanc chaud */
+  --color-surface: #ffffff; /* cartes */
+  --color-ink: var(--color-secondary-900); /* texte principal (10.6:1 sur canvas) */
+  --color-ink-muted: var(--color-secondary-600); /* texte secondaire (5.7:1) */
+  --color-line: var(--color-secondary-200); /* bordures */
+  --color-danger: #b42318;
+  --color-success: var(--color-primary-700);
+
+  /* Typographie */
+  --font-display: var(--font-eb-garamond), "Garamond", "Times New Roman", serif;
+  --font-sans: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(36 37 45 / 0.04), 0 8px 24px -12px rgb(36 37 45 / 0.12);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent-500);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-200);
+    color: var(--color-secondary-950);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
