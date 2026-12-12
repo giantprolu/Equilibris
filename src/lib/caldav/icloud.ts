@@ -60,6 +60,19 @@ function calName(c: DAVCalendar): string {
   return typeof c.displayName === "string" ? c.displayName : "";
 }
 
+/** Comparaison tolérante : espaces en trop, majuscules, accents et tirets (« Équilibris – RDV » = « Equilibris RDV »). */
+export function sameName(a: string, b: string): boolean {
+  const norm = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[-–—_]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  return norm(a) === norm(b);
+}
+
 function isEventCalendar(c: DAVCalendar): boolean {
   return !c.components || c.components.includes("VEVENT");
 }
@@ -74,7 +87,7 @@ export async function fetchBusy(range: Interval, timeoutMs = TIMEOUT_MS): Promis
     .filter(Boolean);
   const booking = bookingCalendarName();
   const selected = calendars.filter(
-    (c) => isEventCalendar(c) && calName(c) !== booking && (!wanted.length || wanted.includes(calName(c))),
+    (c) => isEventCalendar(c) && !sameName(calName(c), booking) && (!wanted.length || wanted.includes(calName(c))),
   );
   const timeRange = { start: new Date(range.start).toISOString(), end: new Date(range.end).toISOString() };
   const opts = { tz: bookingConfig.timeZone, allDayBlocks: bookingConfig.allDayEventsBlock };
@@ -83,7 +96,7 @@ export async function fetchBusy(range: Interval, timeoutMs = TIMEOUT_MS): Promis
   const homeUrl = calendars[0] ? new URL("..", calendars[0].url).href : null;
   const discovered = homeUrl ? await discoverSubscriptions(dav, homeUrl) : [];
   const feeds = [
-    ...discovered.filter((f) => f.name !== booking && (!wanted.length || wanted.includes(f.name))),
+    ...discovered.filter((f) => !sameName(f.name, booking) && (!wanted.length || wanted.includes(f.name))),
     ...configuredFeeds(),
   ];
 
@@ -137,10 +150,13 @@ async function discoverSubscriptions(dav: Awaited<ReturnType<typeof client>>, ho
 
 async function bookingCalendar(dav: Awaited<ReturnType<typeof client>>): Promise<DAVCalendar> {
   const name = bookingCalendarName();
-  const found = (await dav.fetchCalendars()).find((c) => calName(c) === name);
+  const calendars = await dav.fetchCalendars();
+  const found = calendars.find((c) => calName(c) === name) ?? calendars.find((c) => sameName(calName(c), name));
   if (!found) {
+    const names = calendars.filter(isEventCalendar).map((c) => `« ${calName(c)} »`).join(", ");
     throw new ICloudError(
-      `Le calendrier « ${name} » n'existe pas dans iCloud : créez-le sur l'iPhone ou sur icloud.com (même nom exact).`,
+      `Le calendrier « ${name} » n'existe pas dans iCloud : créez-le sur l'iPhone ou sur icloud.com (même nom exact). ` +
+        `Calendriers trouvés : ${names || "aucun"}.`,
     );
   }
   return found;
