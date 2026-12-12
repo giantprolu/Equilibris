@@ -143,9 +143,13 @@ async function handle(kind: string, a: AppointmentRow): Promise<void> {
         text: [
           `Bonjour ${a.name},`,
           "",
-          `Votre rendez-vous « ${label} » du ${when} est bien annulé.`,
+          a.cancelled_by === "cabinet"
+            ? `Je suis au regret de devoir annuler notre rendez-vous « ${label} » du ${when}. Je vous prie de m'en excuser.`
+            : `Votre rendez-vous « ${label} » du ${when} est bien annulé.`,
           "",
-          `Vous pouvez reprendre rendez-vous à tout moment : ${siteUrl()}/rendez-vous`,
+          a.cancelled_by === "cabinet"
+            ? `Vous pouvez choisir un autre créneau ici : ${siteUrl()}/rendez-vous, ou me joindre au ${site.phone.display}.`
+            : `Vous pouvez reprendre rendez-vous à tout moment : ${siteUrl()}/rendez-vous`,
           signature(),
         ].join("\n"),
       });
