@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Send, Check } from 'lucide-react';
 
 const ContactForm = () => {
@@ -9,11 +10,14 @@ const ContactForm = () => {
     phone: '',
     subject: '',
     message: '',
+    consent: false,
+    website: '', // pot de miel anti-spam, laissé vide par les humains
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -32,16 +36,22 @@ const ContactForm = () => {
       newErrors.message = 'Le message est requis';
     }
     
+    if (!formData.consent) {
+      newErrors.consent = 'Votre accord est nécessaire pour traiter votre demande';
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
   
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    const isCheckbox = e.target instanceof HTMLInputElement && e.target.type === 'checkbox';
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: isCheckbox ? (e.target as HTMLInputElement).checked : value,
     }));
+    setSubmitError('');
     
     // Clear error when typing
     if (errors[name]) {
@@ -52,31 +62,35 @@ const ContactForm = () => {
     }
   };
   
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     
-    if (validateForm()) {
-      setIsSubmitting(true);
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
       
-      // Simulate form submission
-      setTimeout(() => {
-        setIsSubmitting(false);
+      if (res.ok) {
         setIsSubmitted(true);
-        
-        // Reset form after submission
-        setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          subject: '',
-          message: '',
-        });
-        
-        // Reset submission state after showing success message
-        setTimeout(() => {
-          setIsSubmitted(false);
-        }, 5000);
-      }, 1500);
+        setFormData({ name: '', email: '', phone: '', subject: '', message: '', consent: false, website: '' });
+        return;
+      }
+      
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 422 && data.errors) {
+        setErrors(data.errors);
+      } else {
+        setSubmitError(data.error || "Une erreur est survenue. Merci de réessayer ou de nous écrire à contact@equilibris-consulting.com.");
+      }
+    } catch {
+      setSubmitError("Impossible d'envoyer le message. Vérifiez votre connexion ou écrivez-nous à contact@equilibris-consulting.com.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -97,7 +111,21 @@ const ContactForm = () => {
           </p>
         </motion.div>
       ) : (
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
+          {/* Pot de miel : invisible pour les visiteurs, rempli par les robots */}
+          <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+            <label htmlFor="website">Ne pas remplir ce champ</label>
+            <input
+              type="text"
+              id="website"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={formData.website}
+              onChange={handleChange}
+            />
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-secondary-700 mb-2">
@@ -147,8 +175,13 @@ const ContactForm = () => {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border border-secondary-200 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors"
+                className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors ${
+                  errors.phone ? 'border-accent-500' : 'border-secondary-200'
+                }`}
               />
+              {errors.phone && (
+                <p className="mt-1 text-sm text-accent-500">{errors.phone}</p>
+              )}
             </div>
             
             <div>
@@ -190,6 +223,40 @@ const ContactForm = () => {
               <p className="mt-1 text-sm text-accent-500">{errors.message}</p>
             )}
           </div>
+          
+          <div className="mb-6">
+            <div className="flex items-start">
+              <input
+                type="checkbox"
+                id="consent"
+                name="consent"
+                checked={formData.consent}
+                onChange={handleChange}
+                aria-invalid={!!errors.consent}
+                aria-describedby={errors.consent ? 'consent-error' : undefined}
+                className="mt-1 mr-3 h-4 w-4 shrink-0 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+              />
+              <label htmlFor="consent" className="text-sm text-secondary-700">
+                J'accepte que les informations saisies soient utilisées par Equilibris Consulting
+                pour répondre à ma demande. Elles sont conservées 3 ans au maximum et ne sont
+                jamais transmises à des tiers. Vous pouvez demander leur consultation, rectification
+                ou suppression à tout moment.{' '}
+                <Link to="/politique-confidentialite" className="text-primary-600 underline hover:text-primary-700">
+                  Politique de confidentialité
+                </Link>
+                <span className="text-accent-500"> *</span>
+              </label>
+            </div>
+            {errors.consent && (
+              <p id="consent-error" className="mt-1 text-sm text-accent-500">{errors.consent}</p>
+            )}
+          </div>
+          
+          {submitError && (
+            <p role="alert" className="mb-6 rounded-md bg-accent-50 px-4 py-3 text-sm text-accent-700">
+              {submitError}
+            </p>
+          )}
           
           <div className="text-right">
             <button
