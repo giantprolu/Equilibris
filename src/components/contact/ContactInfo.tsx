@@ -12,10 +12,10 @@ const ContactInfo = () => {
           <div>
             <h4 className="font-bold text-secondary-900">Email</h4>
             <a 
-              href="mailto:equilibris-consulting@gmail.com" 
+              href="mailto:contact@equilibris-consulting.com" 
               className="text-secondary-700 hover:text-primary-600 transition-colors"
             >
-              equilibris-consulting@gmail.com
+              contact@equilibris-consulting.com
             </a>
           </div>
         </div>
