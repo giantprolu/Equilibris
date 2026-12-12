@@ -1,6 +1,7 @@
 import { createDAVClient, type DAVCalendar } from "tsdav";
 import { bookingConfig } from "@/content/booking";
 import type { Interval } from "@/lib/booking/slots";
+import { configuredFeeds, extractSourceHref, fetchFeedBusy, type Feed } from "./feeds";
 import { parseBusy } from "./ics";
 
 /**
@@ -11,7 +12,8 @@ import { parseBusy } from "./ics";
  *   ICLOUD_APP_PASSWORD  mot de passe d'application (account.apple.com > Mots de passe pour app)
  *   ICLOUD_BOOKING_CALENDAR  nom du calendrier dédié (défaut « Equilibris – RDV »)
  *   ICLOUD_BUSY_CALENDARS    calendriers qui bloquent des créneaux, séparés par des virgules
- *                            (défaut : tous sauf le calendrier RDV)
+ *                            (défaut : tous sauf le calendrier RDV ; s'applique aussi aux abonnements)
+ *   ICAL_BUSY_URLS           liens iCal privés d'autres agendas (Google, Outlook…), voir feeds.ts
  *
  * Quand le back-office existera, ces réglages passeront en base, le mot de passe chiffré.
  */
@@ -75,11 +77,62 @@ export async function fetchBusy(range: Interval, timeoutMs = TIMEOUT_MS): Promis
     (c) => isEventCalendar(c) && calName(c) !== booking && (!wanted.length || wanted.includes(calName(c))),
   );
   const timeRange = { start: new Date(range.start).toISOString(), end: new Date(range.end).toISOString() };
-  const results = await Promise.all(
-    selected.map((calendar) => dav.fetchCalendarObjects({ calendar, timeRange })),
-  );
   const opts = { tz: bookingConfig.timeZone, allDayBlocks: bookingConfig.allDayEventsBlock };
-  return results.flat().flatMap((o) => (typeof o.data === "string" ? parseBusy(o.data, range, opts) : []));
+
+  // Abonnements iCal enregistrés dans iCloud + liens ajoutés dans ICAL_BUSY_URLS.
+  const homeUrl = calendars[0] ? new URL("..", calendars[0].url).href : null;
+  const discovered = homeUrl ? await discoverSubscriptions(dav, homeUrl) : [];
+  const feeds = [
+    ...discovered.filter((f) => f.name !== booking && (!wanted.length || wanted.includes(f.name))),
+    ...configuredFeeds(),
+  ];
+
+  const [results, feedResults] = await Promise.all([
+    Promise.all(selected.map((calendar) => dav.fetchCalendarObjects({ calendar, timeRange }))),
+    Promise.all(
+      feeds.map((feed) =>
+        fetchFeedBusy(feed, range, opts, Math.max(timeoutMs, 8000)).catch((err) => {
+          // Un lien ajouté à la main doit répondre (sinon risque de double réservation) ;
+          // un vieil abonnement iCloud mort ne doit pas fermer la prise de RDV.
+          if (feed.required) throw err;
+          console.error(`[booking] abonnement « ${feed.name} » illisible`, err);
+          return [] as Interval[];
+        }),
+      ),
+    ),
+  ]);
+  return [
+    ...results.flat().flatMap((o) => (typeof o.data === "string" ? parseBusy(o.data, range, opts) : [])),
+    ...feedResults.flat(),
+  ];
+}
+
+/**
+ * Abonnements créés « dans iCloud » (app Calendrier, icloud.com) : ce ne sont pas des calendriers
+ * CalDAV, juste un lien (CS:source) que l'app télécharge elle-même. On les lit donc comme des flux.
+ */
+async function discoverSubscriptions(dav: Awaited<ReturnType<typeof client>>, homeUrl: string): Promise<Feed[]> {
+  try {
+    const res = await dav.propfind({
+      url: homeUrl,
+      props: { "d:resourcetype": {}, "d:displayname": {}, "cs:source": {} },
+      depth: "1",
+    });
+    const feeds: Feed[] = [];
+    for (const r of res) {
+      const types = Object.keys(r.props?.resourcetype ?? {});
+      if (!types.includes("subscribed")) continue;
+      const url = extractSourceHref(r.props?.source);
+      if (!url) continue;
+      const dn = r.props?.displayname;
+      const name = typeof dn === "string" ? dn : typeof dn?._cdata === "string" ? dn._cdata : url;
+      feeds.push({ url, name, required: false });
+    }
+    return feeds;
+  } catch (err) {
+    console.error("[booking] découverte des abonnements iCloud impossible", err);
+    return [];
+  }
 }
 
 async function bookingCalendar(dav: Awaited<ReturnType<typeof client>>): Promise<DAVCalendar> {
