@@ -96,10 +96,10 @@ async function Article({ post }: { post: PublicPost }) {
                 <li className="font-bold text-accent-700">{category.label}</li>
               </ol>
             </nav>
-            <h1 id="article-titre" className="mt-6 text-4xl text-primary-900 sm:text-5xl">
+            <h1 id="article-titre" className="mt-6 text-4xl wrap-anywhere text-primary-900 sm:text-5xl">
               {frenchSpacing(post.title)}
             </h1>
-            {post.excerpt && <p className="mt-5 max-w-3xl text-xl leading-relaxed text-secondary-800">{frenchSpacing(post.excerpt)}</p>}
+            {post.excerpt && <p className="mt-5 max-w-3xl text-xl leading-relaxed wrap-anywhere text-secondary-800">{frenchSpacing(post.excerpt)}</p>}
             <div className="mt-8 flex items-center gap-4">
               <Image src={portrait} alt="" width={48} height={48} className="size-12 rounded-full object-cover object-top" />
               <div>
