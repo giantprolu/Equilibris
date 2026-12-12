@@ -38,6 +38,7 @@ Tests : `npx vitest run`.
 | `ICLOUD_APP_PASSWORD` | oui | mot de passe d'application (account.apple.com > Connexion et sécurité > Mots de passe pour app) |
 | `ICLOUD_BOOKING_CALENDAR` | non | nom du calendrier dédié, défaut « Equilibris – RDV » (à créer à la main sur l'iPhone) |
 | `ICLOUD_BUSY_CALENDARS` | non | calendriers qui bloquent, séparés par des virgules ; défaut : tous sauf le calendrier RDV |
+| `ICAL_BUSY_URLS` | non | liens iCal privés d'autres agendas qui bloquent aussi des créneaux (Google « adresse secrète au format iCal », Outlook publié, abonnement `webcal://`), séparés par des virgules. S'ils ne répondent pas, aucun créneau n'est proposé. Les abonnements enregistrés dans iCloud sont lus automatiquement. |
 | `CRON_SECRET` | oui | protège la tâche planifiée (Vercel l'envoie automatiquement) |
 | `SITE_URL` | non | URL publique pour les liens des emails (défaut : domaine de production Vercel) |
 | `BOOKING_NOTIFY_TO` | non | destinataire des alertes (défaut : `CONTACT_NOTIFY_TO`) |
