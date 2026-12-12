@@ -38,7 +38,8 @@ export default function ConfidentialitePage() {
             </p>
           </div>
           <p className="text-sm text-ink-muted">
-            Durées de conservation et détail des traitements : à compléter.
+            Les demandes de contact sont conservées 3 ans au maximum après le dernier
+            échange. Détail des autres traitements : à compléter.
           </p>
         </div>
       </Section>
