@@ -24,9 +24,20 @@ export default function ConfidentialitePage() {
           <div>
             <h2 className="text-2xl text-primary-900">Données collectées</h2>
             <p className="mt-2">
-              Les informations transmises via le formulaire de contact (nom, entreprise,
-              email, téléphone, message) servent uniquement à répondre à votre demande.
+              Les informations transmises via le formulaire de contact (nom, email,
+              téléphone, sujet, message) servent uniquement à répondre à votre demande.
               Elles ne sont jamais cédées à des tiers.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-2xl text-primary-900">Protection contre les abus</h2>
+            <p className="mt-2">
+              Pour limiter les envois automatisés, les formulaires de contact et de
+              réservation enregistrent une empreinte chiffrée et non réversible de votre
+              adresse IP (jamais l&apos;adresse elle-même), effacée sous 48 heures. Ils
+              peuvent aussi utiliser la vérification anti-robot Cloudflare Turnstile, qui
+              traite des données techniques de votre navigateur, dont l&apos;adresse IP,
+              dans le seul but de distinguer les visiteurs des robots.
             </p>
           </div>
           <div>

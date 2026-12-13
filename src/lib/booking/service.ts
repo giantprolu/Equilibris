@@ -149,9 +149,10 @@ export type BookingResult =
 
 const ATTEMPTS_PER_HOUR = 5;
 
-export async function rateLimited(ip: string): Promise<boolean> {
+/** `scope` sépare les compteurs (ex. "contact:") ; vide pour la réservation, dont les empreintes restent inchangées. */
+export async function rateLimited(ip: string, scope = ""): Promise<boolean> {
   const sql = db();
-  const h = hashIp(ip);
+  const h = hashIp(scope + ip);
   const rows = await sql`
     WITH purge AS (DELETE FROM booking_attempts WHERE created_at < now() - interval '1 day'),
          ins AS (INSERT INTO booking_attempts (ip_hash) VALUES (${h}))

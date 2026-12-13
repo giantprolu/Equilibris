@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Contact",
   description:
     "Contactez Equilibris Consulting pour échanger sur vos besoins : coaching, conseil RH et droit social, formations. Cabinet à Englos, métropole lilloise.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {

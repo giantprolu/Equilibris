@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import portrait from "@/assets/vanessa-lefebvre-portrait.jpg";
 import buste from "@/assets/vanessa-lefebvre-buste.jpg";
+import { faq } from "@/content/faq";
 import { site } from "@/content/site";
 import { methodSteps, services, type ServiceId } from "@/content/services";
 import { ButtonLink } from "@/components/ui/button";
@@ -18,6 +20,11 @@ import { Card, IconBadge } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { ContactBand } from "@/components/contact-band";
+import { JsonLd, authorLd, faqLd, organizationLd, websiteLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const serviceIcons: Record<ServiceId, React.ReactNode> = {
   accompagnement: <Users className="size-6" />,
@@ -86,7 +93,7 @@ export default function HomePage() {
               alt={`Portrait de ${site.founder}, fondatrice d'${site.name}`}
               priority
               placeholder="blur"
-              sizes="(min-width: 1024px) 440px, (min-width: 640px) 384px, 90vw"
+              sizes="(min-width: 1024px) 460px, (min-width: 640px) 384px, 90vw"
               className="relative aspect-[4/5] w-full rounded-[2rem] object-cover object-top shadow-card"
             />
           </div>
@@ -210,7 +217,31 @@ export default function HomePage() {
         </div>
       </Section>
 
+      {/* Questions fréquentes : réponses courtes, reprises telles quelles par les moteurs et les IA. */}
+      <Section tone="sage" aria-labelledby="faq-titre">
+        <SectionHeading
+          id="faq-titre"
+          eyebrow="Questions fréquentes"
+          title="Vos questions, en bref"
+        />
+        <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
+          {faq.map((f) => (
+            <div key={f.question}>
+              <h3 className="text-xl text-primary-900">{f.question}</h3>
+              <p className="mt-3 text-secondary-800">{f.answer}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
       <ContactBand />
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [organizationLd(), authorLd(), websiteLd(), faqLd(faq)],
+        }}
+      />
     </>
   );
 }

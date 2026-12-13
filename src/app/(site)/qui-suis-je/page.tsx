@@ -8,11 +8,13 @@ import { CheckList } from "@/components/ui/check-list";
 import { PageHero } from "@/components/ui/page-hero";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { ContactBand } from "@/components/contact-band";
+import { JsonLd, absoluteUrl, authorLd, organizationLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Qui suis-je ?",
   description:
     "Vanessa Lefebvre, fondatrice d'Equilibris Consulting, diplômée en psychologie et en droit social. Une approche transversale, humaine et juridique.",
+  alternates: { canonical: "/qui-suis-je" },
 };
 
 const dimensions = [
@@ -147,6 +149,22 @@ export default function QuiSuisJePage() {
       </Section>
 
       <ContactBand />
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "ProfilePage",
+              url: absoluteUrl("/qui-suis-je"),
+              inLanguage: "fr-FR",
+              mainEntity: { "@id": absoluteUrl("/qui-suis-je#vanessa") },
+            },
+            authorLd(),
+            organizationLd(),
+          ],
+        }}
+      />
     </>
   );
 }

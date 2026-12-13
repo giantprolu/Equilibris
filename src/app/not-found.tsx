@@ -9,7 +9,7 @@ export default function NotFound() {
       <SiteHeader />
       <main id="contenu" className="flex flex-1 items-center py-24">
         <Container className="text-center">
-          <p className="font-display text-7xl text-accent-500" aria-hidden="true">404</p>
+          <p className="font-display text-7xl text-accent-600" aria-hidden="true">404</p>
           <h1 className="mt-4 text-4xl text-primary-900">Cette page est introuvable</h1>
           <p className="mx-auto mt-4 max-w-md text-lg text-ink-muted">
             Elle a peut-être été déplacée. Revenez à l&apos;accueil ou écrivez-moi
