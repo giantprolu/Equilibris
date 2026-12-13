@@ -10,8 +10,7 @@ const pages: { path: string; priority: number }[] = [
   { path: "/methode", priority: 0.7 },
   { path: "/contact", priority: 0.8 },
   { path: "/blog", priority: 0.7 },
-  { path: "/mentions-legales", priority: 0.1 },
-  { path: "/politique-confidentialite", priority: 0.1 },
+  // Pages légales absentes : elles sont en noindex.
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

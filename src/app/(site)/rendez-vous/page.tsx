@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Prendre rendez-vous",
   description:
     "Réservez en ligne un premier échange découverte gratuit, une séance individuelle ou un rendez-vous entreprise avec Vanessa Lefebvre, au cabinet d'Englos ou en visio.",
+  alternates: { canonical: "/rendez-vous" },
 };
 
 export default function BookingPage() {

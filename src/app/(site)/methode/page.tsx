@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Méthode",
   description:
     "Diagnostic, conception, intervention, évaluation : une démarche structurée et sur mesure, dans vos locaux, au cabinet d'Englos ou à distance.",
+  alternates: { canonical: "/methode" },
 };
 
 const formatIcons = {

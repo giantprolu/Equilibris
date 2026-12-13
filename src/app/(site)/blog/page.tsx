@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   title: "Blog : psychologie du travail et droit social",
   description: blogIntro.description,
   alternates: { canonical: "/blog", types: { "application/rss+xml": [{ url: "/blog/rss.xml", title: `Blog ${site.name}` }] } },
-  openGraph: { type: "website", url: "/blog", title: `Blog · ${site.name}`, description: blogIntro.description },
 };
 
 export default async function BlogPage() {

@@ -7,11 +7,13 @@ import { CheckList } from "@/components/ui/check-list";
 import { PageHero } from "@/components/ui/page-hero";
 import { Section } from "@/components/ui/section";
 import { ContactBand } from "@/components/contact-band";
+import { JsonLd, absoluteUrl, organizationLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Services",
   description:
     "Accompagnement individuel et collectif, conseil RH et droit social, formations et sensibilisations : les services d'Equilibris Consulting dans le Nord.",
+  alternates: { canonical: "/services" },
 };
 
 export default function ServicesPage() {
@@ -78,6 +80,25 @@ export default function ServicesPage() {
       ))}
 
       <ContactBand />
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            organizationLd(),
+            ...services.map((s) => ({
+              "@type": "Service",
+              "@id": absoluteUrl(`/services#${s.id}`),
+              name: s.title,
+              description: s.description.join(" "),
+              url: absoluteUrl(`/services#${s.id}`),
+              provider: { "@id": absoluteUrl("/#cabinet") },
+              areaServed: "Métropole lilloise, Nord (59)",
+              inLanguage: "fr-FR",
+            })),
+          ],
+        }}
+      />
     </>
   );
 }
