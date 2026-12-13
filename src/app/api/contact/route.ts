@@ -3,6 +3,8 @@ import { siteUrl } from '@/lib/booking/db';
 import { renderEmail } from '@/lib/email-template';
 import { sendMail, smtpConfigured } from '@/lib/mail';
 import { CONSENT_VERSION, SUBJECTS, parseContact, type ContactInput } from '@/lib/contact';
+import { clientIp, verifyTurnstile } from '@/lib/booking/http';
+import { rateLimited } from '@/lib/booking/service';
 
 // Route Next.js (runtime Node). Région des fonctions fixée dans vercel.json (cdg1).
 
@@ -34,6 +36,19 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = parseContact(body);
   if (!parsed.ok) return json(422, { errors: parsed.errors });
   const c = parsed.data;
+
+  const ip = clientIp(request);
+  if (!(await verifyTurnstile((body as Record<string, unknown>).turnstileToken, ip))) {
+    return json(403, { error: 'La vérification anti-robot a échoué.' });
+  }
+  try {
+    if (await rateLimited(ip, 'contact:')) {
+      return json(429, { error: 'Trop de messages ont été envoyés depuis votre connexion : attendez une heure.' });
+    }
+  } catch (err) {
+    // Compteur indisponible : on laisse passer plutôt que de perdre la demande d'un client.
+    console.error('[contact] limite de débit indisponible', err);
+  }
 
   const sql = neon(process.env.DATABASE_URL);
   let id: number;

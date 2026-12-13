@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { SUBJECTS } from "@/lib/contact";
 import { site } from "@/content/site";
@@ -16,11 +16,32 @@ const inputClass =
 
 const fieldOrder: Field[] = ["name", "email", "phone", "subject", "message", "consent"];
 
+const TURNSTILE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
 /** Envoie la demande à /api/contact (enregistrement Neon + notification SMTP). */
 export function ContactForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
   const [submitError, setSubmitError] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<HTMLDivElement>(null);
+  const sent = status === "sent";
+
+  // Turnstile (anti-robot), seulement si une clé est configurée. Relancé quand le formulaire réapparaît.
+  useEffect(() => {
+    const el = captchaRef.current;
+    if (sent || !TURNSTILE_KEY || !el) return;
+    const render = () => window.turnstile?.render(el, { sitekey: TURNSTILE_KEY, callback: setCaptcha, language: "fr" });
+    if (window.turnstile) {
+      render();
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = render;
+    document.head.appendChild(s);
+  }, [sent]);
 
   function focusFirst(form: HTMLFormElement, errs: Errors) {
     const first = fieldOrder.find((f) => errs[f]);
@@ -43,6 +64,10 @@ export function ContactForm() {
     setErrors(next);
     setSubmitError("");
     if (Object.keys(next).length) return focusFirst(form, next);
+    if (TURNSTILE_KEY && !captcha) {
+      setSubmitError("Merci de valider la vérification anti-robot ci-dessus.");
+      return;
+    }
 
     setStatus("sending");
     try {
@@ -57,12 +82,19 @@ export function ContactForm() {
           message: v("message"),
           consent: true,
           website: v("website"),
+          turnstileToken: captcha,
         }),
       });
       if (res.ok) {
         form.reset();
+        setCaptcha("");
         setStatus("sent");
         return;
+      }
+      // Un jeton Turnstile ne sert qu'une fois : on en redemande un pour le prochain essai.
+      if (TURNSTILE_KEY) {
+        window.turnstile?.reset();
+        setCaptcha("");
       }
       const body = await res.json().catch(() => ({}));
       if (res.status === 422 && body.errors) {
@@ -219,6 +251,7 @@ export function ContactForm() {
         </label>
         {err("consent")}
       </div>
+      {TURNSTILE_KEY && <div ref={captchaRef} className="sm:col-span-2" />}
       <div className="sm:col-span-2">
         {submitError && (
           <p role="alert" className="mb-4 rounded-xl border border-danger/30 bg-red-50 px-4 py-3 text-[0.95rem] text-danger">
